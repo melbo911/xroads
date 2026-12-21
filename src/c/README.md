@@ -27,7 +27,7 @@ Xroads "help" and command line options (macos example):
 
 
    % ./xroads
-   Xroads - 0.53 - melbo @x-plane.org
+   Xroads - 0.55 - melbo @x-plane.org
 
    usage: ./xroads.app [-v velocity] [-b] [-p] [-r] [-s] [-w] [-d] [-h] [-x]
 

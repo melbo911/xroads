@@ -7,7 +7,7 @@
 # 
 */
 
-#define VERSION "0.53"
+#define VERSION "0.55"
 
 #ifdef _WIN32
   #include <windows.h>
@@ -52,7 +52,7 @@
 #define XBLANKFAC      XROBJS"/blank.fac"
 #define XBLANKOBJ      XROBJS"/blank.obj"
 #define DEFROADS       "Resources/default scenery/1000 roads"
-#define DEFROADS_XWP   XSCENERYDIR"/simHeaven_X-WORLD-Pro_Library/objects"
+#define DEFROADS_XWP   XSCENERYDIR"/simHeaven_X-WORLD-Pro_Library"
 
 char *XWSCENES[100] = {
   "simHeaven_X-Europe-4-scenery",
@@ -72,15 +72,17 @@ char *XWPSCENES[100] = {
 int  debug           = 0;
 int  flags           = 0;
 int  hasXW           = 0;    // X-World found
-int  hasXWP          = 0;    // W-World-Pro found
+int  hasXWP          = 0;    // X-World-Pro found
 int  carSpeed        = defSpeed;
-int  noBikes        = 0;
+int  noBikes         = 0;
 int  noPower         = 0;
 int  noRails         = 0;
 int  noLights        = 0;
 int  noHwyLights     = 0;
 int  useXpRoads      = 0;
+int  showCarPark     = 0;
 int  is_5001         = 0;
+int  is_xwp14        = 0;
 char XSCENE[MAX_TXT] = "";
 char XTEST[MAX_TXT]  = "";
 char words[MAX_WRD][MAX_TXT];
@@ -457,12 +459,10 @@ int genLibrary() {
     }
 
 
+    fputs("\nREGION Xroads\n\n",fp);
 
     /* add object re-routes */
     if ( hasXWP && ! useXpRoads) {
-
-
-      fputs("\nREGION Xroads\n\n",fp);
 
       fputs("EXPORT_EXCLUDE lib/g10/roads.net        xwp/XWP_roads_right.net\n",fp);
       fputs("EXPORT_EXCLUDE lib/g10/roads_EU.net     xwp/XWP_roads_EU_right.net\n\n",fp);
@@ -483,19 +483,10 @@ int genLibrary() {
       fputs("\nEXPORT_EXCLUDE lib/g10/roads.net    xwp/XWP_roads_left.net\n",fp);
       fputs("EXPORT_EXCLUDE lib/g10/roads_EU.net   xwp/XWP_roads_EU_left.net\n",fp);
 
-
     } else {
 
-      fputs("\nREGION Xroads\n\n",fp);
-      
       fputs("EXPORT_EXCLUDE lib/g10/roads.net    1000_roads/roads.net\n",fp);
       fputs("EXPORT_EXCLUDE lib/g10/roads_EU.net 1000_roads/roads_EU.net\n",fp);
-
-      if ( hasXW ) {
-        fputs("EXPORT_EXCLUDE simheaven/ground/parking_cars.fac   objects/Parking_Cars.fac\nEXPORT_EXCLUDE simheaven/ground/parking_trucks.fac  objects/Parking_Trucks.fac\n",fp);
-      } else {
-        fputs("EXPORT_EXCLUDE simheaven/ground/parking_cars.fac   objects/blank.fac\nEXPORT_EXCLUDE simheaven/ground/parking_trucks.fac  objects/blank.fac\n",fp);
-      }
 
       fputs("\nREGION_DEFINE Xroads_left\n",fp);
       fputs("# add left-hand-driving tiles below this line\n",fp);
@@ -516,6 +507,14 @@ int genLibrary() {
     }
 
     fputs("\nREGION Xroads_all\n\n",fp);
+
+    if ( hasXW || useXpRoads) {
+       if ( showCarPark ) {
+          fputs("EXPORT_EXCLUDE simheaven/ground/parking_cars.fac   objects/Parking_Cars.fac\nEXPORT_EXCLUDE simheaven/ground/parking_trucks.fac  objects/Parking_Trucks.fac\n",fp);
+       } else {
+          fputs("EXPORT_EXCLUDE simheaven/ground/parking_cars.fac   objects/blank.fac\nEXPORT_EXCLUDE simheaven/ground/parking_trucks.fac  objects/blank.fac\n",fp);
+       }
+    }
 
     /* add optional lines to the end of the library */
     if ( (opt = fopen("xroads.opt","r")) ) {
@@ -556,7 +555,11 @@ int genNetFile(char *s_in,char *s_out, int opts) {
   
 
   if ( hasXWP && ! useXpRoads ) {
-    sprintf(infile,"%s/%s",DEFROADS_XWP,s_in);
+    if ( is_xwp14 ) {
+      sprintf(infile,"%s/network/%s",DEFROADS_XWP,s_in);
+    } else {
+      sprintf(infile,"%s/objects/%s",DEFROADS_XWP,s_in);
+    }
     sprintf(outfile,"%s/%s",XROADS_XWP,s_out);
   } else {
     sprintf(infile,"%s/%s",DEFROADS,s_in);
@@ -688,6 +691,7 @@ int genFacFile(char *s) {
   char infile[MAX_TXT];
   char outfile[MAX_TXT];
   char buf[MAX_TXT];
+  char *ch;
   
   int speed = 0;
   int rail = 0;
@@ -699,13 +703,16 @@ int genFacFile(char *s) {
   if ( (in = fopen(infile,"r")) ) {
     if ( (out = fopen(outfile,"w")) ) {
       while ( fgets(buf, MAX_TXT, in) != NULL ) {
-        strip(buf);  
+        strip(buf);
         if ( strstr(buf,"fencing.png") ) {
           sprintf(buf,"TEXTURE ../../%s/objects/ground/fencing.png",XSCENE);
         } else if ( strstr(buf,"Roof_Asphalt.png") ) {
           sprintf(buf,"TEXTURE ../../%s/objects/blank.dds",XSCENE);
         } else if ( strstr(buf,"Omni_Parking_Lit.obj") ) {
           sprintf(buf,"OBJ ../../%s/objects/ground/Omni_Parking_Lit.obj",XSCENE);
+        } else if ( strstr(&buf[0],"ATTACH_GRADED") ) {
+          shift(buf);
+          buf[0] = '#';
         }
         fputs(buf, out);
         fputs("\n", out);
@@ -771,13 +778,17 @@ int main(int argc, char **argv) {
       /* force to use X-Planes road network */
       useXpRoads = 1;
       printf("using X-Planes road network\n");
+    } else  if ( ! strcmp(argv[i],"-c") ) {
+      /* show car park polygons */
+      showCarPark = 1;
+      printf("show car park polygons\n");
     } else  if ( ! strcmp(argv[i],"-d") ) {
       /* print debug info */
       debug = 1;
       printf("printing debug information\n");
     } else if ( ! strcmp(argv[i],"-h") ) {
       /* show help */
-      printf("\n  usage: %s [-v velocity] [-b] [-p] [-r] [-s] [-w] [-d] [-h] [-x]\n\n",argv[0]);
+      printf("\n  usage: %s [-v velocity] [-b] [-p] [-r] [-s] [-w] [-d] [-h] [-x] [-c]\n\n",argv[0]);
       printf("    -v  set percentage of default car velocity\n"
              "    -b  hide bikes, bins and people\n"
              "    -p  hide power lines\n"
@@ -785,6 +796,7 @@ int main(int argc, char **argv) {
              "    -s  hide street lights\n"
              "    -w  hide highway lights\n"
              "    -x  use X-Planes road network\n"
+             "    -c  show car park polygons\n"
              "    -d  print debug information\n"
              "    -h  this help\n\n");
       return(0);
@@ -806,7 +818,7 @@ int main(int argc, char **argv) {
 
  // identify installed SimHeaven scenery packs
 
-  for ( i=0 ; XWPSCENES[i] != NULL ; i++ ) {          // testing for X-World PR
+  for ( i=0 ; XWPSCENES[i] != NULL ; i++ ) {          // testing for X-World PRO
     sprintf(XTEST,"%s/%s",XSCENERYDIR,XWPSCENES[i]);
     if ( isDir(XTEST) ) {
       strcpy(XSCENE,XWPSCENES[i]);
@@ -899,7 +911,9 @@ int main(int argc, char **argv) {
     }
   
   
-    if ( ! isDir(XROADS_XWP_NET"/textures") ) {
+    rmdir(XROADS_XWP_NET);                            // remove old symlink
+    if ( isDir(DEFROADS_XWP"/network") ) {             // WXP 1.4 style
+      is_xwp14 = 1;
 #ifdef _WIN32
       sprintf(tmp,"mklink /j \"%s\" \""DEFROADS_XWP"/network\"",XROADS_XWP_NET);
       //printf("%s\n",tmp);
@@ -908,8 +922,17 @@ int main(int argc, char **argv) {
       symlink("../../../"DEFROADS_XWP"/network",XROADS_XWP_NET);
 #endif
     } else {
-      printf("%s exists\n",XROADS_XWP_NET);
-    }  
+      if ( isDir(DEFROADS_XWP"/objects/network") ) {   // WXP 1.2 style
+        is_xwp14 = 0;
+#ifdef _WIN32
+        sprintf(tmp,"mklink /j \"%s\" \""DEFROADS_XWP"/objects/network\"",XROADS_XWP_NET);
+        //printf("%s\n",tmp);
+        system(tmp);
+#else
+        symlink("../../../"DEFROADS_XWP"/objects/network",XROADS_XWP_NET);
+#endif
+      }        
+    }
   }   
   
   if ( ! isDir(XROBJS) ) {

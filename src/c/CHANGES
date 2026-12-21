@@ -1,6 +1,6 @@
 
 % ./xroads -h
-Xroads - 0.53 - melbo @x-plane.org
+Xroads - 0.55 - melbo @x-plane.org
 
   usage: ./xroads.app [-v velocity] [-b] [-p] [-r] [-s] [-w] [-d] [-h] [-x]
 
@@ -14,6 +14,8 @@ Xroads - 0.53 - melbo @x-plane.org
     -d  print debug information
     -h  this help
 
+
+0.55 support for X-World Pro 1.4
 
 0.53 new command line option "-p" to hide power lines (not needed with WXP)
 
