@@ -7,7 +7,7 @@
 # 
 */
 
-#define VERSION "0.55"
+#define VERSION "0.55b"
 
 #ifdef _WIN32
   #include <windows.h>
@@ -912,14 +912,19 @@ int main(int argc, char **argv) {
   
   
     rmdir(XROADS_XWP_NET);                            // remove old symlink
+    rmdir(XROADS_XWP"/textures");                            // remove old symlink
     if ( isDir(DEFROADS_XWP"/network") ) {             // WXP 1.4 style
       is_xwp14 = 1;
 #ifdef _WIN32
       sprintf(tmp,"mklink /j \"%s\" \""DEFROADS_XWP"/network\"",XROADS_XWP_NET);
       //printf("%s\n",tmp);
       system(tmp);
+      sprintf(tmp,"mklink /j \"%s\" \""XROADS_XWP_NET"/textures\"",XROADS_XWP"/textures");
+      //printf("%s\n",tmp);
+      system(tmp);
 #else
       symlink("../../../"DEFROADS_XWP"/network",XROADS_XWP_NET);
+      symlink(XROADS_XWP_NET"/textures",XROADS_XWP"/textures");
 #endif
     } else {
       if ( isDir(DEFROADS_XWP"/objects/network") ) {   // WXP 1.2 style
