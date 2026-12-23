@@ -7,7 +7,7 @@
 # 
 */
 
-#define VERSION "0.55b"
+#define VERSION "0.55c"
 
 #ifdef _WIN32
   #include <windows.h>
@@ -911,11 +911,12 @@ int main(int argc, char **argv) {
     }
   
   
-    rmdir(XROADS_XWP_NET);                            // remove old symlink
-    rmdir(XROADS_XWP"/textures");                            // remove old symlink
     if ( isDir(DEFROADS_XWP"/network") ) {             // WXP 1.4 style
       is_xwp14 = 1;
+      printf("creating WXP 1.4 symlinks\n");
 #ifdef _WIN32
+      rmdir(XROADS_XWP_NET);                             // remove old symlink
+      rmdir(XROADS_XWP"/textures");                      // remove old symlink
       sprintf(tmp,"mklink /j \"%s\" \""DEFROADS_XWP"/network\"",XROADS_XWP_NET);
       //printf("%s\n",tmp);
       system(tmp);
@@ -923,17 +924,23 @@ int main(int argc, char **argv) {
       //printf("%s\n",tmp);
       system(tmp);
 #else
+      unlink(XROADS_XWP_NET);                             // remove old symlink
+      unlink(XROADS_XWP"/textures");                      // remove old symlink
       symlink("../../../"DEFROADS_XWP"/network",XROADS_XWP_NET);
-      symlink(XROADS_XWP_NET"/textures",XROADS_XWP"/textures");
+      //symlink(XROADS_XWP_NET"/textures",XROADS_XWP"/textures");
+      symlink("network/textures",XROADS_XWP"/textures");
 #endif
     } else {
       if ( isDir(DEFROADS_XWP"/objects/network") ) {   // WXP 1.2 style
         is_xwp14 = 0;
+        rmdir(XROADS_XWP_NET);                             // remove old symlink
+        printf("creating WXP 1.2 symlinks\n");
 #ifdef _WIN32
         sprintf(tmp,"mklink /j \"%s\" \""DEFROADS_XWP"/objects/network\"",XROADS_XWP_NET);
         //printf("%s\n",tmp);
         system(tmp);
 #else
+        unlink(XROADS_XWP_NET);                             // remove old symlink
         symlink("../../../"DEFROADS_XWP"/objects/network",XROADS_XWP_NET);
 #endif
       }        
@@ -952,7 +959,7 @@ int main(int argc, char **argv) {
   }
 
   if ( hasXWP && ! useXpRoads) {
-    printf("DOING WXP !!!\n");
+    printf("creating WXP net files !!!\n");
     genNetFile("XWP_3-roads_left.net",          "XWP_roads_left.net",flags);
     genNetFile("XWP_3-roads_right.net",         "XWP_roads_right.net",flags);
     genNetFile("XWP_3-roads_EU_left.net",       "XWP_roads_EU_left.net",flags);
